@@ -64,7 +64,7 @@ const S = {
   nav,           // 現在のページ名
   stack,         // 戻れるページのスタック
   // 使用予定タブのフィルター状態
-  scheduleYear, scheduleGarden, scheduleConflictOnly,
+  scheduleYear, scheduleGardens /* 園の複数選択・空配列=全園 */, scheduleConflictOnly,
   // その他
   loaded, listMode,
 }

@@ -2032,9 +2032,9 @@ function renderSchedules(body){
   const years = [year-1, year, year+1];
   const yearPills = years.map(y=>`<button class="filter-pill ${y===year?'on':''}" data-sy="${y}">${y}年度</button>`).join('');
 
-  // 園フィルター
-  const gardens = ['全園',...GARDENS];
-  const gardenPills = gardens.map(g=>`<button class="filter-pill ${(S.scheduleGarden||'全園')===g?'on':''}" data-sg="${g}">${g}</button>`).join('');
+  // 園フィルター（複数選択可・未選択なら全園表示）
+  const selGardens = S.scheduleGardens||[];
+  const gardenPills = GARDENS.map(g=>`<button class="filter-pill ${selGardens.includes(g)?'on':''}" data-sg="${g}">${g}</button>`).join('');
 
   const conflictOnlyOn = S.scheduleConflictOnly||false;
 
@@ -2049,7 +2049,11 @@ function renderSchedules(body){
     <div id="schWrap" style="flex:1;overflow-y:auto;padding:8px 12px"></div>`;
 
   body.querySelectorAll('[data-sy]').forEach(b=>b.onclick=()=>{S.scheduleYear=parseInt(b.dataset.sy);renderSchedules(body);});
-  body.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{S.scheduleGarden=b.dataset.sg;renderSchedules(body);});
+  body.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{
+    const g=b.dataset.sg, sel=S.scheduleGardens||[];
+    S.scheduleGardens = sel.includes(g) ? sel.filter(x=>x!==g) : [...sel,g];
+    renderSchedules(body);
+  });
   document.getElementById('btnConflictOnly').onclick=()=>{S.scheduleConflictOnly=!S.scheduleConflictOnly;renderSchedules(body);};
 
   renderScheduleTable(year);
@@ -2059,14 +2063,14 @@ function renderScheduleTable(year){
   const wrap=document.getElementById('schWrap');
   if(!wrap)return;
 
-  const fGarden = S.scheduleGarden||'全園';
+  const fGardens = S.scheduleGardens||[];
   const decls = S.declarations.filter(d=>String(d.年度)===String(year));
   const order = S.gardenOrder||GARDENS;
 
   // 表明がある衣装を抽出
   const costumeIds = [...new Set(decls.map(d=>d.衣装id))];
   let costumes = S.costumes.filter(c=>costumeIds.includes(c.id));
-  if(fGarden!=='全園') costumes=costumes.filter(c=>decls.some(d=>d.衣装id===c.id&&d.園===fGarden));
+  if(fGardens.length) costumes=costumes.filter(c=>decls.some(d=>d.衣装id===c.id&&fGardens.includes(d.園)));
 
   // 競合フィルターは後で conflicts確定後に適用するためフラグだけ保持
   const conflictOnly = S.scheduleConflictOnly||false;
@@ -2139,8 +2143,7 @@ function renderScheduleTable(year){
   }
 
   // 表形式でレンダリング（添付画像スタイル：衣装行×園列）
-  const showGardens = fGarden==='全園' ? gardensByHappiouDate(order) : [fGarden];
-  const colW = fGarden==='全園' ? Math.floor(100/order.length) : 80;
+  const showGardens = gardensByHappiouDate(order).filter(g=>!fGardens.length||fGardens.includes(g));
 
   wrap.innerHTML=conflictHTML+`
     <div style="overflow-x:auto">
